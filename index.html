@@ -135,6 +135,18 @@ section{padding:38px 0 8px}
 .price-new{color:var(--verde);font-weight:700;font-size:1.3rem}
 .off{background:#065f46;color:#a7f3d0;font-weight:700;font-size:.8rem;padding:3px 9px;border-radius:7px}
 .free-note{color:var(--verde);font-weight:600;font-size:.87rem}
+.fx-note{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 15px;font-size:.88rem;color:var(--muted);margin-bottom:16px}
+.fx-note strong{color:var(--txt)}
+.price-box{margin-top:8px;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+.price-box .price-old-row{color:var(--faint);font-size:.84rem;margin:0 0 8px}
+.price-box .price-old-row s{white-space:nowrap}
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.price-grid>div{min-width:0}
+.price-grid .cur{display:block;font-size:.68rem;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--faint)}
+.price-grid .val{display:block;font-weight:700;font-size:1.08rem;line-height:1.25;color:var(--txt);white-space:nowrap}
+.price-grid>div:first-child .val{color:var(--verde);font-size:1.22rem}
+.price-grid .cur-name{display:block;font-size:.72rem;color:var(--muted)}
+@media(max-width:420px){.price-grid .val{font-size:.98rem}.price-grid>div:first-child .val{font-size:1.08rem}}
 /* Quiz */
 .quiz-q{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:12px}
 .quiz-q h3{margin:0 0 10px;font-size:1rem}
@@ -340,7 +352,8 @@ dialog::backdrop{background:rgba(4,4,8,.78);backdrop-filter:blur(4px)}
 
 <section id="promocoes">
   <div class="sec-head"><h2>Promoções da <i>Steam</i> e jogos grátis</h2></div>
-  <p class="sec-sub">Oferta ainda válida, conferida em 6 de dezembro de 2026, e os melhores jogos gratuitos para jogar agora. A próxima grande promoção é a Steam Winter Sale, de 17 de dezembro de 2026 a 4 de janeiro de 2027.</p>
+  <p class="sec-sub">Oferta ainda válida, conferida em 6 de dezembro de 2026, e os melhores jogos gratuitos para jogar agora. Todos os preços desta seção aparecem em <strong>dólar (US$), euro (€) e real (R$)</strong>. A próxima grande promoção é a Steam Winter Sale, de 17 de dezembro de 2026 a 4 de janeiro de 2027.</p>
+  <div class="fx-note"><strong>Cotação usada (6 de dezembro de 2026):</strong> US$ 1 = R$ 5,68 · € 1 = R$ 6,15 · US$ 1 = € 0,92. Os valores em euro e real são conversões de referência a partir do preço em dólar — a Steam usa preços regionais próprios, então confira o valor final na loja da sua região antes de comprar.</div>
   <div class="alert"><strong>Promoção encerrada:</strong> a promoção da Steam terminou em <strong>5 de dezembro de 2026</strong> — os preços daquela campanha (Hogwarts Legacy, Cyberpunk 2077, Red Dead Redemption 2 e outros) <strong>não valem mais</strong> e foram retirados da lista abaixo. A próxima é a <strong>Steam Winter Sale 2026, de 17 de dezembro de 2026 a 4 de janeiro de 2027</strong>. Abaixo fica só a oferta ainda válida — confira sempre na loja antes de comprar.</div>
   <h3 style="margin:4px 0 12px">Ainda em oferta na Steam</h3>
   <div class="cards c3" id="promos"></div>
@@ -476,7 +489,7 @@ dialog::backdrop{background:rgba(4,4,8,.78);backdrop-filter:blur(4px)}
 
 <footer>
   <div class="wrap">
-    <p><strong>GameVerse</strong> — site de jogos em português: reviews, notícias, lançamentos, promoções e mini-jogos. Ofertas conferidas em 6 de dezembro de 2026 e sujeitas a mudança nas lojas; promoções encerradas são retiradas da lista. Os requisitos de PC exibidos são estimativas por faixa de desempenho — confira sempre os requisitos oficiais na página de cada jogo.</p>
+    <p><strong>GameVerse</strong> — site de jogos em português: reviews, notícias, lançamentos, promoções e mini-jogos. Ofertas conferidas em 6 de dezembro de 2026 e sujeitas a mudança nas lojas; promoções encerradas são retiradas da lista. Preços exibidos em dólar (US$), euro (€) e real (R$), com conversão pela cotação de 6 de dezembro de 2026 (US$ 1 = € 0,92 · R$ 5,68; € 1 = R$ 6,15) — valores convertidos são referência, pois as lojas usam preços regionais. Os requisitos de PC exibidos são estimativas por faixa de desempenho — confira sempre os requisitos oficiais na página de cada jogo.</p>
   </div>
 </footer>
 
@@ -626,10 +639,10 @@ var NEWS = [
 ["Warhammer 40,000: Dawn of War IV é lançado em 3 de dezembro no PC","6 de dezembro de 2026","Estratégia","NOVO","Dawn of War IV moderniza a franquia de estratégia com Space Marines, Orks, Necrons e Adeptus Mechanicus, e já está no GeForce NOW.","GameBlast e Gamers e Games"],
 ["Steam Winter Sale 2026 já tem data: 17 de dezembro a 4 de janeiro","5 de dezembro de 2026","Promoções","NOVO","A Valve confirmou a maior promoção do ano: a Winter Sale começa em 17 de dezembro de 2026 e vai até 4 de janeiro de 2027. A promoção anterior da loja terminou no dia 5 de dezembro, e os preços daquela campanha não valem mais."],
 ["Roda no meu PC? Agora só com jogos que têm versão de PC","5 de dezembro de 2026","GameVerse","NOVO","O teste de compatibilidade do GameVerse ficou mais honesto: agora ele cobre os 88 jogos do catálogo que têm versão de PC — jogos só de console ou celular saíram da lista — e mostra os requisitos como estimativas por faixa de desempenho, com o aviso de conferir sempre os requisitos oficiais de cada jogo."],
-["Hogwarts Legacy por menos de 6 dólares lidera as ofertas da Steam","4 de dezembro de 2026","Promoções","NOVO","Com 90% de desconto (US$ 5,99), Hogwarts Legacy virou o jogo mais vendido da semana na Steam. Cyberpunk 2077 (-70%, US$ 17,99), Red Dead Redemption 2 (-75%, US$ 14,99) e Space Marine 2 (-75%, US$ 14,99) completaram o pódio daquela campanha — preços da promoção encerrada em 5 de dezembro; confira os valores atuais na loja."],
-["Fallout 76 fica grátis para jogar até 9 de dezembro","4 de dezembro de 2026","Jogos grátis","NOVO","A Bethesda liberou Fallout 76 de graça até 9 de dezembro em todas as plataformas, com o jogo completo a -80% (US$ 7,99) para quem quiser continuar depois do período gratuito. Appalachia nunca esteve tão cheia."],
+["Hogwarts Legacy por menos de 6 dólares lidera as ofertas da Steam","4 de dezembro de 2026","Promoções","NOVO","Com 90% de desconto, Hogwarts Legacy saiu por US$ 5,99 · € 5,53 · R$ 34,01 e virou o jogo mais vendido da semana na Steam. Cyberpunk 2077 (-70%: US$ 17,99 · € 16,62 · R$ 102,15), Red Dead Redemption 2 (-75%: US$ 14,99 · € 13,85 · R$ 85,12) e Space Marine 2 (-75%: US$ 14,99 · € 13,85 · R$ 85,12) completaram o pódio daquela campanha — preços em dólar, euro e real (conversão de 6/12/2026) da promoção encerrada em 5 de dezembro; confira os valores atuais na loja."],
+["Fallout 76 fica grátis para jogar até 9 de dezembro","4 de dezembro de 2026","Jogos grátis","NOVO","A Bethesda liberou Fallout 76 de graça até 9 de dezembro em todas as plataformas, com o jogo completo a -80% (US$ 7,99 · € 7,38 · R$ 45,37) para quem quiser continuar depois do período gratuito. Appalachia nunca esteve tão cheia."],
 ["GTA VI domina dezembro e vira o jogo mais buscado do ano","3 de dezembro de 2026","GTA VI","NOVO","Lançado em 19 de novembro de 2026 no PS5 e no Xbox Series, GTA VI segue no topo das buscas e das vendas em dezembro. A Rockstar continua em silêncio sobre a versão de PC, e Leonida virou o destino favorito das férias dos jogadores."],
-["Jogos baratinhos no Brasil: Darkwood e Biped por R$ 3,99","3 de dezembro de 2026","Promoções","NOVO","Na loja brasileira da Steam, Darkwood (terror) e Biped (puzzle cooperativo) apareceram por R$ 3,99 cada, e Among Us saiu por R$ 8,99, na campanha encerrada em 5 de dezembro. Foram as pechinchas daquela promoção — pelo preço de um lanche."],,
+["Jogos baratinhos no Brasil: Darkwood e Biped por R$ 3,99","3 de dezembro de 2026","Promoções","NOVO","Na loja brasileira da Steam, Darkwood (terror) e Biped (puzzle cooperativo) apareceram por R$ 3,99 cada (US$ 0,70 · € 0,65), e Among Us saiu por R$ 8,99 (US$ 1,58 · € 1,46), na campanha encerrada em 5 de dezembro. Foram as pechinchas daquela promoção — pelo preço de um lanche. Preços em real, dólar e euro (conversão de 6/12/2026)."],,
 ["Silksong e Hades II disputam o coração dos fãs de indie em 2026","2 de dezembro de 2026","Indie","NOVO","Depois de anos de espera, Hollow Knight: Silksong e Hades II viraram os indies mais bem avaliados do catálogo e lideram as tier lists da comunidade. Os dois provam que equipe pequena e direção de arte forte batem muito blockbuster."],
 ["The Witcher IV com Ciri anima os fãs para 2027","2 de dezembro de 2026","RPG","","A CD Projekt Red reforçou que The Witcher IV abre uma nova saga com Ciri de protagonista. Sem data fechada, o RPG está previsto para 2027 e já aparece entre os mais procurados mesmo antes do lançamento."],
 ["NBA 2K26 cresce no basquete com The City","1 de dezembro de 2026","Esportes","","No basquete, NBA 2K26 segue crescendo em dezembro com The City e os modos online — enquanto no futebol quem manda é o EA Sports FC 27, o título atual da EA, que está no Top 10 de buscas do GameVerse."],
@@ -640,8 +653,10 @@ var NEWS = [
 
 /* ============ PROMOÇÕES STEAM (verificadas — dez/2026) ============ */
 /* Só ofertas ainda válidas em 6/12/2026 — a campanha encerrada em 5/12 foi retirada */
+/* Preços-base em dólar (USD); euro e real são calculados na renderização */
+var FX_BRL = 5.678284, FX_EUR = 0.923851;
 var PROMOS = [
-["Fallout 76","RPG online","US$ 39,99","US$ 7,99","-80%","Grátis para jogar até 9 de dezembro de 2026"]
+["Fallout 76","RPG online",39.99,7.99,"-80%","Grátis para jogar até 9 de dezembro de 2026"]
 ];
 var FREEBIES = [
 ["Fortnite","Battle Royale","PC, PlayStation, Xbox, Switch e Mobile"],
@@ -732,17 +747,28 @@ $("news").innerHTML = NEWS.map(function(n){
 }).join("");
 
 /* ============ PROMOÇÕES + GRÁTIS ============ */
+function fmtBR(v){return v.toFixed(2).replace(".",",");}
+function priceTriple(usd){
+  return {usd:"US$ "+fmtBR(usd), eur:"€ "+fmtBR(usd*FX_EUR), brl:"R$ "+fmtBR(usd*FX_BRL)};
+}
 $("promos").innerHTML = PROMOS.map(function(p){
   var idx = games.findIndex(function(g){return g.nome===p[0];});
+  var oldT = priceTriple(p[2]), newT = priceTriple(p[3]);
   return '<article class="card promo-card"><p class="meta" style="margin:0">'+esc(p[1])+'</p><h3>'+esc(p[0])+'</h3>'
-    + '<div class="price-row">'+(p[2]?'<span class="price-old">'+p[2]+'</span>':"")+'<span class="price-new">'+p[3]+'</span><span class="off">'+p[4]+'</span></div>'
+    + '<div><span class="off">'+esc(p[4])+'</span></div>'
+    + '<div class="price-box"><p class="price-old-row">De <s>'+oldT.usd+'</s> · <s>'+oldT.eur+'</s> · <s>'+oldT.brl+'</s></p>'
+    + '<div class="price-grid">'
+    + '<div><span class="cur">Dólar</span><span class="val">'+newT.usd+'</span><span class="cur-name">americano</span></div>'
+    + '<div><span class="cur">Euro</span><span class="val">'+newT.eur+'</span><span class="cur-name">europeu</span></div>'
+    + '<div><span class="cur">Real</span><span class="val">'+newT.brl+'</span><span class="cur-name">brasileiro</span></div>'
+    + '</div><p style="margin:8px 0 0;color:var(--faint);font-size:.76rem">Euro e real convertidos pela cotação de 6/12/2026 (US$ 1 = € 0,92 · R$ 5,68). Preço regional da Steam pode variar.</p></div>'
     + (p[5]?'<p class="free-note">'+esc(p[5])+'</p>':"")
     + (idx>=0?'<p style="margin-top:6px"><button type="button" class="btn ghost small" data-review="'+idx+'">Ver review</button></p>':"")
     + '</article>';
 }).join("");
 $("freebies").innerHTML = FREEBIES.map(function(f){
   var idx = games.findIndex(function(g){return g.nome===f[0];});
-  return '<article class="card promo-card"><span class="off" style="align-self:flex-start">GRÁTIS</span><h3>'+esc(f[0])+'</h3><p class="meta">'+esc(f[1])+'</p><p>'+esc(f[2])+'</p>'
+  return '<article class="card promo-card"><span class="off" style="align-self:flex-start">GRÁTIS</span><h3>'+esc(f[0])+'</h3><p class="meta">'+esc(f[1])+'</p><p>'+esc(f[2])+'</p><p style="color:var(--verde);font-weight:700;font-size:.9rem;margin:2px 0 4px">US$ 0,00 · € 0,00 · R$ 0,00</p>'
     + (idx>=0?'<p><button type="button" class="btn ghost small" data-review="'+idx+'">Ver review</button></p>':"")+'</article>';
 }).join("");
 
