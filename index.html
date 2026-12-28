@@ -1385,17 +1385,31 @@ games.forEach(function(g){ if(!g.img) g.img = FALLBACK_IMG; });
 function platLabels(g){return g.plats.map(function(p){return PLAT[p]||p;}).join(" · ");}
 function normStr(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
 var ALIASES={"fifa":["fc 26","fc 27","ea sports fc"],"mine":"minecraft","minecraft":"minecraft","gta":"grand theft auto","cod":"call of duty","warzone":"warzone","zelda":"zelda","mario":"mario","sonic":"sonic","pokemon":"pokemon","futebol":["fc 26","fc 27","efootball"],"lol":"league of legends","cs":"counter strike","cs2":"counter strike 2","rdr":"red dead","rdr2":"red dead redemption 2","gow":"god of war","spider":"spider man","homem aranha":"spider man","f1":"f1 25","nba":"nba 2k26"};
-function matchBusca(g,qRaw){
-  if(!qRaw) return true;
-  var q=normStr(qRaw); var n=normStr(g.nome); var gen=normStr(g.genero);
+/* Índice de busca pré-calculado (estudo 27/12/2026): nome/gênero normalizados
+   uma vez na carga — a cada render a busca só compara strings prontas, sem
+   renormalizar os 103 jogos. Ao adicionar/editar jogo em GAMES, o índice se
+   refaz sozinho na próxima carga. */
+var gameSearchIndex = games.map(function(g){ return {n:normStr(g.nome), gen:normStr(g.genero)}; });
+var ALIASES_NORM = {};
+Object.keys(ALIASES).forEach(function(k){
+  var v=ALIASES[k];
+  ALIASES_NORM[k]=(Array.isArray(v)?v:[v]).map(function(x){ return normStr(x); });
+});
+/* q já vem normalizada (normStr uma vez por render, não por jogo) e idx é a
+   posição do jogo em `games`, para usar o índice pré-calculado. Resultados
+   idênticos aos de antes: sem acento/caixa, multi-palavra e aliases. */
+function matchBusca(g,q,idx){
+  if(!q) return true;
+  var ix=(idx!=null && gameSearchIndex[idx]) ? gameSearchIndex[idx] : {n:normStr(g.nome), gen:normStr(g.genero)};
+  var n=ix.n, gen=ix.gen;
   if(n.indexOf(q)>=0||gen.indexOf(q)>=0) return true;
   // busca por palavras: todas precisam bater em nome ou gênero
   var parts=q.split(" ").filter(Boolean);
   if(parts.length>1 && parts.every(function(w){return n.indexOf(w)>=0||gen.indexOf(w)>=0;})) return true;
-  var alias=ALIASES[q];
-  if(alias){ var arr=Array.isArray(alias)?alias:[alias]; for(var i=0;i<arr.length;i++){ if(n.indexOf(normStr(arr[i]))>=0) return true; } }
+  var alias=ALIASES_NORM[q];
+  if(alias){ for(var i=0;i<alias.length;i++){ if(n.indexOf(alias[i])>=0) return true; } }
   // alias parcial (ex: "fifa 27")
-  for(var k in ALIASES){ if(q.indexOf(k)>=0){ var a2=ALIASES[k]; var arr2=Array.isArray(a2)?a2:[a2]; for(var j=0;j<arr2.length;j++){ if(n.indexOf(normStr(arr2[j]))>=0) return true; } } }
+  for(var k in ALIASES_NORM){ if(q.indexOf(k)>=0){ var arr2=ALIASES_NORM[k]; for(var j=0;j<arr2.length;j++){ if(n.indexOf(arr2[j])>=0) return true; } } }
   return false;
 }
 /* Favoritos / lista de desejos local */
@@ -1487,13 +1501,33 @@ $("f-genero").innerHTML = '<option value="">Todos os gêneros</option>' + genero
 $("f-plataforma").innerHTML = '<option value="">Todas as plataformas</option>' + plataformas.map(function(x){return '<option value="'+x+'">'+PLAT[x]+'</option>';}).join("");
 
 var gamesShown=24;
+/* INP (estudo 27/12/2026): chip/select pinta o estado ativo primeiro e o
+   render pesado roda no frame seguinte — o rAF duplo garante um paint no
+   meio, para o clique responder na hora. Cliques rápidos na mesma chave só
+   renderizam o estado final. */
+var paintRenderTokens={};
+function paintThenRender(key,fn){
+  var meu=(paintRenderTokens[key]=(paintRenderTokens[key]||0)+1);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    if(paintRenderTokens[key]===meu) fn();
+  }); });
+}
+var lastGamesKey=null;
 function renderGames(){
   var q = $("busca").value.trim();
+  var qNorm = q ? normStr(q) : "";
   var fg = $("f-genero").value, fp = $("f-plataforma").value, ord = $("f-ordem").value;
   var favs = loadFavs();
+  /* Guarda de render repetido: se consulta+filtros+ordenação não mudaram
+     (nem favoritos nem promoções ativas, que também aparecem nos cards),
+     não reconstrói a grade. */
+  var renderKey=JSON.stringify([qNorm,fg,fp,ord,quickFilter,gamesShown,favs,
+    (typeof PROMOS!=="undefined" ? PROMOS.filter(function(p){ return !promoExpired(p[0]); }).map(function(p){ return p[0]; }) : [])]);
+  if(renderKey===lastGamesKey) return;
+  lastGamesKey=renderKey;
   var fc = $("fav-count"); if(fc) fc.textContent = favs.length ? ("❤️ Você tem "+favs.length+" jogo(s) nos favoritos — toque no chip “Meus favoritos” para ver só eles.") : "Toque no ❤️ de um card para salvar na sua lista de desejos deste aparelho.";
   var list = games.map(function(g,i){return {g:g,i:i};}).filter(function(o){
-    if(q && !matchBusca(o.g,q)) return false;
+    if(q && !matchBusca(o.g,qNorm,o.i)) return false;
     if(fg && o.g.genero!==fg) return false;
     if(fp && o.g.plats.indexOf(fp)<0) return false;
     if(quickFilter==="free" && !o.g.gratis) return false;
@@ -1530,7 +1564,7 @@ function renderGames(){
 var searchTimer=null;
 $("busca").addEventListener("input",function(){ clearTimeout(searchTimer); searchTimer=setTimeout(function(){ gamesShown=24; renderGames(); },130); });
 ["f-genero","f-plataforma","f-ordem"].forEach(function(id){
-  $(id).addEventListener("change",function(){ gamesShown=24; renderGames(); });
+  $(id).addEventListener("change",function(){ gamesShown=24; paintThenRender("games",renderGames); });
 });
 var gamesMoreBtn=$("games-more");
 if(gamesMoreBtn) gamesMoreBtn.addEventListener("click",function(){ gamesShown+=24; renderGames(); });
@@ -1540,14 +1574,14 @@ renderGames();
 document.querySelectorAll("#chip-row .chip").forEach(function(ch){
   ch.addEventListener("click",function(){
     document.querySelectorAll("#chip-row .chip").forEach(function(x){x.classList.remove("active");});
-    ch.classList.add("active"); quickFilter=ch.getAttribute("data-chip")||"all"; gamesShown=24; renderGames();
-    document.getElementById("grid").scrollIntoView({behavior:"smooth",block:"start"});
+    ch.classList.add("active"); quickFilter=ch.getAttribute("data-chip")||"all"; gamesShown=24;
+    paintThenRender("games",function(){ renderGames(); document.getElementById("grid").scrollIntoView({behavior:"smooth",block:"start"}); });
   });
 });
 function clearAllFilters(){
   $("busca").value=""; $("f-genero").value=""; $("f-plataforma").value=""; $("f-ordem").value="buscas"; quickFilter="all"; gamesShown=24;
   document.querySelectorAll("#chip-row .chip").forEach(function(x){x.classList.toggle("active", x.getAttribute("data-chip")==="all");});
-  renderGames();
+  paintThenRender("games",renderGames);
 }
 document.addEventListener("click",function(e){
   var cf=e.target.closest("#clear-filters"); if(cf){ clearAllFilters(); return; }
@@ -1833,13 +1867,24 @@ function linkifySource(text){
   });
 }
 var newsShown=12;
+/* Índice de busca pré-calculado (estudo 27/12/2026): título+data+categoria+
+   texto das notícias normalizados uma vez na carga, em vez de renormalizar
+   as 167 a cada render. Ao adicionar/editar notícia em NEWS, o índice se
+   refaz sozinho na próxima carga. */
+var newsSearchIndex = NEWS.map(function(n){ return normStr(n[0]+" "+n[1]+" "+n[2]+" "+n[4]); });
+var lastNewsKey=null;
 function renderNews(now){
   var qEl=$("news-search"), fEl=$("news-filter");
   var q=qEl?normStr(qEl.value):"", onlyNew=fEl&&fEl.value==="new";
-  var filtered=NEWS.filter(function(n){
+  /* Guarda de render repetido: mesma consulta+filtro (e mesma fase de prazos,
+     que muda as notas de expiração) não reconstrói a lista. */
+  var renderKey=JSON.stringify([q, fEl?fEl.value:"", newsShown, offerPhase(now||Date.now())]);
+  if(renderKey===lastNewsKey) return;
+  lastNewsKey=renderKey;
+  var filtered=NEWS.filter(function(n,i){
     if(onlyNew&&!n[3]) return false;
     if(!q) return true;
-    return normStr(n[0]+" "+n[1]+" "+n[2]+" "+n[4]).indexOf(q)>=0;
+    return newsSearchIndex[i].indexOf(q)>=0;
   });
   var nc=$("news-count");
   if(nc) nc.innerHTML="<strong>"+filtered.length+"</strong> de "+NEWS.length+" notícias"+(filtered.length>newsShown?" — mostrando as "+newsShown+" mais recentes":"");
@@ -1853,7 +1898,7 @@ function renderNews(now){
 (function(){
   var timer=null, inp=$("news-search"), sel=$("news-filter"), btn=$("news-more");
   if(inp) inp.addEventListener("input",function(){ clearTimeout(timer); timer=setTimeout(function(){ newsShown=12; renderNews(Date.now()); },130); });
-  if(sel) sel.addEventListener("change",function(){ newsShown=12; renderNews(Date.now()); });
+  if(sel) sel.addEventListener("change",function(){ newsShown=12; paintThenRender("news",function(){ renderNews(Date.now()); }); });
   if(btn) btn.addEventListener("click",function(){ newsShown+=12; renderNews(Date.now()); });
 })();
 function updateOfferCopy(now){
@@ -2733,7 +2778,7 @@ renderLibrary();
   if(lf) lf.addEventListener("click",function(e){
     var b=e.target.closest("[data-lib-filter]"); if(!b) return;
     lf.querySelectorAll(".chip").forEach(function(x){x.classList.remove("active");});
-    b.classList.add("active"); libFilter=b.getAttribute("data-lib-filter"); renderLibrary();
+    b.classList.add("active"); libFilter=b.getAttribute("data-lib-filter"); paintThenRender("library",renderLibrary);
   });
   var ll=$("library-list");
   if(ll) ll.addEventListener("change",function(e){
