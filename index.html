@@ -1488,6 +1488,23 @@ var FREEBIES = [
 /* ============ HELPERS ============ */
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+/* Seguranca 1 (31/12/2026): allowlist de esquema para toda URL vinda de dado
+   interpolada em href/src/data-cover. Permite https/http, caminho relativo
+   (assets/..., #ancora, /caminho) e data:image (capas embutidas). Bloqueia
+   javascript:, vbscript:, data:text/html, qualquer outro esquema e URL
+   protocol-relative (//host, inclusive com barras invertidas), devolvendo "#".
+   Caracteres de controle sao removidos antes da checagem (o navegador os
+   ignora dentro do esquema, ex.: "java\tscript:"). Usar sempre com esc()
+   por fora ao interpolar em atributo. */
+function safeUrl(u){
+  var s=String(u==null?"":u).replace(/[\u0000-\u001f\u007f]/g,"").trim();
+  if(!s) return "#";
+  if(/^[\\/]{2}/.test(s)) return "#";
+  if(/^https?:\/\//i.test(s)) return s;
+  if(/^data:image\//i.test(s)) return s;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(s)) return "#";
+  return s;
+}
 /* Semantica: datas em formato de maquina (<time datetime>) sem mudar o texto exibido.
    Os prazos da pagina sao em horario de Brasilia, salvo sufixo UTC/PT/ET no texto. */
 var MESES_PT = {janeiro:"01",fevereiro:"02","março":"03",abril:"04",maio:"05",junho:"06",julho:"07",agosto:"08",setembro:"09",outubro:"10",novembro:"11",dezembro:"12"};
@@ -1619,16 +1636,16 @@ var coverObserver=("IntersectionObserver" in window)?new IntersectionObserver(fu
     /* Capas são preguiçosas e de baixa prioridade: nunca disputam banda com a imagem principal */
     probe.decoding="async";
     if("fetchPriority" in probe) probe.fetchPriority="low";
-    probe.onload=function(){ el.style.backgroundImage="url('"+src+"')"; };
-    probe.onerror=function(){ el.style.backgroundImage="url('"+FALLBACK_IMG+"')"; };
-    probe.src=src;
+    probe.onload=function(){ el.style.backgroundImage="url("+JSON.stringify(safeUrl(src))+")"; };
+    probe.onerror=function(){ el.style.backgroundImage="url("+JSON.stringify(FALLBACK_IMG)+")"; };
+    probe.src=safeUrl(src);
   });
 },{rootMargin:"420px 0px"}):null;
 function observeCovers(root){
   if(!root) return;
   root.querySelectorAll("[data-cover]").forEach(function(el){
     if(coverObserver) coverObserver.observe(el);
-    else el.style.backgroundImage="url('"+el.getAttribute("data-cover")+"')";
+    else el.style.backgroundImage="url("+JSON.stringify(safeUrl(el.getAttribute("data-cover")))+")";
   });
 }
 
@@ -1694,9 +1711,9 @@ function renderGames(){
     var promoTag = promo ? '<span class="tag-promo">🏷️ PROMO '+esc(promo[4])+'</span>' : "";
     var fav = favs.indexOf(g.nome)>=0;
     return '<div role="button" tabindex="0" class="gcard has-fav" data-review="'+o.i+'" aria-label="Abrir review de '+esc(g.nome)+'">'
-      + '<span class="gcover" data-cover="'+esc(g.img)+'" style="'+coverBg(g,o.i)+'"><button type="button" class="fav-btn '+(fav?"is-fav":"")+'" data-fav="'+esc(g.nome)+'" aria-label="'+(fav?"Remover dos favoritos":"Adicionar aos favoritos")+'" title="Lista de desejos">'+(fav?"❤️":"🤍")+'</button>'+tag+promoTag+'<span class="score">'+g.nota.toFixed(1)+'</span></span>'
-      + '<span class="gbody"><h3>'+esc(g.nome)+'</h3><p class="gmeta">'+esc(g.genero)+' · '+g.ano+(promo?' · <strong style="color:var(--verde)">em promoção</strong>':"")+(g.gratis?' · <strong style="color:var(--verde)">grátis</strong>':"")+'</p><p class="gdesc">'+esc(g.desc)+'</p>'
-      + '<span class="plats">'+g.plats.map(function(p){return '<span class="plat">'+(PLAT[p]||p)+'</span>';}).join("")+'</span></span></div>';
+      + '<span class="gcover" data-cover="'+esc(safeUrl(g.img))+'" style="'+coverBg(g,o.i)+'"><button type="button" class="fav-btn '+(fav?"is-fav":"")+'" data-fav="'+esc(g.nome)+'" aria-label="'+(fav?"Remover dos favoritos":"Adicionar aos favoritos")+'" title="Lista de desejos">'+(fav?"❤️":"🤍")+'</button>'+tag+promoTag+'<span class="score">'+g.nota.toFixed(1)+'</span></span>'
+      + '<span class="gbody"><h3>'+esc(g.nome)+'</h3><p class="gmeta">'+esc(g.genero)+' · '+esc(g.ano)+(promo?' · <strong style="color:var(--verde)">em promoção</strong>':"")+(g.gratis?' · <strong style="color:var(--verde)">grátis</strong>':"")+'</p><p class="gdesc">'+esc(g.desc)+'</p>'
+      + '<span class="plats">'+g.plats.map(function(p){return '<span class="plat">'+esc(PLAT[p]||p)+'</span>';}).join("")+'</span></span></div>';
   }).join("");
   observeCovers($("grid"));
 }
@@ -2016,7 +2033,8 @@ function newsExpiryNote(title, now){
 /* ============ NOTÍCIAS ============ */
 function linkifySource(text){
   return esc(text).replace(/https:\/\/[^\s;]+/g, function(url){
-    return '<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+url.replace(/^https:\/\//, "")+'</a>';
+    /* url ja passou por esc() acima; safeUrl valida o esquema sem re-escapar */
+    return '<a href="'+safeUrl(url)+'" target="_blank" rel="noopener noreferrer">'+url.replace(/^https:\/\//, "")+'</a>';
   });
 }
 var newsShown=12;
@@ -2336,7 +2354,7 @@ function renderPromos(now){
     + '<div><span class="cur">Real</span><span class="val">'+newT.brl+'</span><span class="cur-name">brasileiro</span></div>'
     + '</div><p style="margin:8px 0 0;color:var(--faint);font-size:.76rem">Preço brasileiro conferido na loja quando indicado no texto; os demais valores são conversões pela cotação de referência de 13/12/2026 (US$ 1 = € 0,93 · R$ 5,74). Preço regional da loja pode variar.</p></div>')
     + (note?'<p class="free-note">'+timeifyDates(esc(note))+'</p>':"")
-    + (promoLinks.length?'<p class="promo-links">'+promoLinks.map(function(l){ return '<a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+'</a>'; }).join("")+'</p>':"")
+    + (promoLinks.length?'<p class="promo-links">'+promoLinks.map(function(l){ return '<a href="'+esc(safeUrl(l.url))+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+'</a>'; }).join("")+'</p>':"")
     + (p[7]?'<p class="meta" style="margin-top:6px">Fonte: '+linkifySource(p[7])+'</p>':"")
     + (idx>=0?'<p style="margin-top:6px"><button type="button" class="btn ghost small" data-review="'+idx+'">Ver review</button></p>':"")
     + '</article>';
@@ -2361,7 +2379,7 @@ if(fc) fc.innerHTML = "<strong>" + FREEBIES.length + "</strong> jogos e pacotes 
 $("freebies").innerHTML = FREEBIES.map(function(f){
   var idx = games.findIndex(function(g){return g.nome===f[0];});
   return '<article class="card promo-card"><span class="off" style="align-self:flex-start">'+esc(f[3]||"GRÁTIS")+'</span><h3>'+esc(f[0])+'</h3><p class="meta">'+esc(f[1])+'</p><p>'+esc(f[2])+'</p><p style="color:var(--verde);font-weight:700;font-size:.9rem;margin:2px 0 4px">US$ 0,00 · € 0,00 · R$ 0,00</p>'
-    + (f[5]?'<p class="promo-links"><a href="'+esc(f[5])+'" target="_blank" rel="noopener noreferrer">'+esc(f[4]||"Ver na loja")+'</a></p>':"")
+    + (f[5]?'<p class="promo-links"><a href="'+esc(safeUrl(f[5]))+'" target="_blank" rel="noopener noreferrer">'+esc(f[4]||"Ver na loja")+'</a></p>':"")
     + (idx>=0?'<p><button type="button" class="btn ghost small" data-review="'+idx+'">Ver review</button></p>':"")+'</article>';
 }).join("");
 
@@ -2459,6 +2477,17 @@ var REVIEW_EXTRA = {
   cons:["Microtransações continuam pesando no Ultimate Team","Para quem vem do FC 26, dentro de campo é evolução, não revolução","The Grounds ainda está no começo e depende de comunidade ativa para render"]
  }
 };
+/* Fallback de imagem sem handler inline: erro de <img data-fallback> sobe em
+   captura ate o document; troca para data-fallback e, se falhar de novo,
+   para data-fallback2 (atributos removidos a cada etapa, sem loop). */
+document.addEventListener("error",function(e){
+  var t=e.target;
+  if(!t||t.tagName!=="IMG"||!t.hasAttribute("data-fallback")) return;
+  var next=t.getAttribute("data-fallback"), next2=t.getAttribute("data-fallback2");
+  if(next2){ t.setAttribute("data-fallback",next2); t.removeAttribute("data-fallback2"); }
+  else t.removeAttribute("data-fallback");
+  t.src=safeUrl(next);
+},true);
 var modal = $("review-modal");
 function openReview(i){
   var g = games[i]; if(!g) return;
@@ -2467,19 +2496,19 @@ function openReview(i){
   var pros = (extra&&extra.pros)||(PROS[g.genero]||PROS["Ação"]), cons = (extra&&extra.cons)||(CONS[g.genero]||CONS["Ação"]);
   $("modal-in").innerHTML =
     '<button class="modal-close" id="modal-close" type="button" aria-label="Fechar review">✕</button>'
-    + '<img loading="lazy" decoding="async" width="960" height="400" src="'+grandeImg(g)+'" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\''+(g.img||FALLBACK_IMG)+'\'}else{this.onerror=null;this.src=\''+FALLBACK_GRANDE+'\'}" alt="Arte de '+esc(g.nome)+'" style="border-radius:11px;margin-bottom:14px;width:100%;aspect-ratio:16/9;max-height:230px;object-fit:cover;background:#1c1c28">'
+    + '<img loading="lazy" decoding="async" width="960" height="400" src="'+esc(safeUrl(grandeImg(g)))+'" data-fallback="'+esc(safeUrl(g.img||FALLBACK_IMG))+'" data-fallback2="'+esc(safeUrl(FALLBACK_GRANDE))+'" alt="Arte de '+esc(g.nome)+'" style="border-radius:11px;margin-bottom:14px;width:100%;aspect-ratio:16/9;max-height:230px;object-fit:cover;background:#1c1c28">'
     + '<h2>'+esc(g.nome)+'</h2>'
-    + '<p style="color:var(--muted);margin:0">'+esc(extra&&extra.generoLabel?extra.generoLabel:g.genero)+' · Lançamento: '+(extra&&extra.lancamento?extra.lancamento:g.ano)+' · '+esc(platLabels(g))+(g.gratis?' · <strong style="color:var(--verde)">Grátis para jogar</strong>':"")+'</p>'
+    + '<p style="color:var(--muted);margin:0">'+esc(extra&&extra.generoLabel?extra.generoLabel:g.genero)+' · Lançamento: '+esc(extra&&extra.lancamento?extra.lancamento:g.ano)+' · '+esc(platLabels(g))+(g.gratis?' · <strong style="color:var(--verde)">Grátis para jogar</strong>':"")+'</p>'
     + '<p style="font-size:1.02rem;margin:12px 0 0">'+esc(g.desc)+'</p>'
     + (extra&&extra.destaque? '<div class="verdict-box" style="margin-top:14px"><h4>'+esc(extra.destaqueTitulo)+'</h4><p style="margin:0">'+esc(extra.destaque)+'</p></div>' : "")
     + '<div class="cat-scores">'+cats.map(function(c){return '<div class="cat"><span>'+c[0]+'</span><b>'+c[1].toFixed(1)+'</b><div class="bar"><i style="width:'+(c[1]*10)+'%"></i></div></div>';}).join("")
     + '<div class="cat" style="border-color:var(--roxo)"><span>Nota final</span><b style="color:var(--roxo2)">'+g.nota.toFixed(1)+'</b><div class="bar"><i style="width:'+(g.nota*10)+'%"></i></div></div></div>'
-    + '<div class="pc-lists"><div class="pros"><h4>Pontos positivos</h4><ul>'+pros.map(function(p){return '<li>'+p+'</li>';}).join("")+'</ul></div>'
-    + '<div class="cons"><h4>Pontos negativos</h4><ul>'+cons.map(function(c){return '<li>'+c+'</li>';}).join("")+'</ul></div></div>'
-    + '<div class="verdict-box"><h4>Veredito — nota '+g.nota.toFixed(1)+'</h4><p style="margin:0">'+verdictText(g)+'</p></div>'
+    + '<div class="pc-lists"><div class="pros"><h4>Pontos positivos</h4><ul>'+pros.map(function(p){return '<li>'+esc(p)+'</li>';}).join("")+'</ul></div>'
+    + '<div class="cons"><h4>Pontos negativos</h4><ul>'+cons.map(function(c){return '<li>'+esc(c)+'</li>';}).join("")+'</ul></div></div>'
+    + '<div class="verdict-box"><h4>Veredito — nota '+g.nota.toFixed(1)+'</h4><p style="margin:0">'+esc(verdictText(g))+'</p></div>'
     + '<div class="verdict-box" style="margin-top:12px"><h4>Recomendações</h4>'
-    + '<p style="margin:0 0 8px"><strong>Para quem é recomendado:</strong> '+esc(g.nome)+' é ideal para '+(PARAQUEM[g.genero]||PARAQUEM["Ação"])+'</p>'
-    + '<p style="margin:0 0 8px"><strong>Vale a pena jogar agora?</strong> '+worthNow(g)+'</p>'
+    + '<p style="margin:0 0 8px"><strong>Para quem é recomendado:</strong> '+esc(g.nome)+' é ideal para '+esc(PARAQUEM[g.genero]||PARAQUEM["Ação"])+'</p>'
+    + '<p style="margin:0 0 8px"><strong>Vale a pena jogar agora?</strong> '+esc(worthNow(g))+'</p>'
     + (function(){ var sim = similarGames(g); return sim.length? '<p style="margin:0 0 6px"><strong>Jogos parecidos — se você gostou deste, experimente:</strong></p><p style="margin:0;display:flex;gap:8px;flex-wrap:wrap">'+sim.map(function(o){return '<button type="button" class="btn ghost small" data-review="'+o.i+'">'+esc(o.g.nome)+' ('+o.g.nota.toFixed(1)+')</button>';}).join("")+'</p>' : ""; })()
     + (function(){ var e=libEntry(g.nome); return '<div class="personal-box"><h4>Na minha biblioteca</h4><div class="personal-grid">'
       + '<div><label for="lib-status" style="font-size:.78rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px">STATUS</label><select id="lib-status"><option value="">Sem status</option>'
@@ -3004,9 +3033,9 @@ function renderRecommendations(){
     var tag=g.novo?'<span class="tag-novo">NOVO</span>':(g.gratis?'<span class="tag-free">GRÁTIS</span>':"");
     var fav=favList.indexOf(g.nome)>=0;
     return '<div role="button" tabindex="0" class="gcard has-fav" data-review="'+o.i+'" aria-label="Abrir review de '+esc(g.nome)+'">'
-      +'<span class="gcover" data-cover="'+esc(g.img)+'" style="'+coverBg(g,o.i)+'"><button type="button" class="fav-btn '+(fav?"is-fav":"")+'" data-fav="'+esc(g.nome)+'" aria-label="Favoritar" title="Lista de desejos">'+(fav?"❤️":"🤍")+'</button>'+tag+'<span class="score">'+g.nota.toFixed(1)+'</span></span>'
-      +'<span class="gbody"><h3>'+esc(g.nome)+'</h3><p class="gmeta">'+esc(g.genero)+' · '+g.ano+(genreCount[g.genero]?' · <strong style="color:var(--roxo2)">combina com seu gosto</strong>':"")+'</p><p class="gdesc">'+esc(g.desc)+'</p>'
-      +'<span class="plats">'+g.plats.map(function(p){return '<span class="plat">'+(PLAT[p]||p)+'</span>';}).join("")+'</span></span></div>';
+      +'<span class="gcover" data-cover="'+esc(safeUrl(g.img))+'" style="'+coverBg(g,o.i)+'"><button type="button" class="fav-btn '+(fav?"is-fav":"")+'" data-fav="'+esc(g.nome)+'" aria-label="Favoritar" title="Lista de desejos">'+(fav?"❤️":"🤍")+'</button>'+tag+'<span class="score">'+g.nota.toFixed(1)+'</span></span>'
+      +'<span class="gbody"><h3>'+esc(g.nome)+'</h3><p class="gmeta">'+esc(g.genero)+' · '+esc(g.ano)+(genreCount[g.genero]?' · <strong style="color:var(--roxo2)">combina com seu gosto</strong>':"")+'</p><p class="gdesc">'+esc(g.desc)+'</p>'
+      +'<span class="plats">'+g.plats.map(function(p){return '<span class="plat">'+esc(PLAT[p]||p)+'</span>';}).join("")+'</span></span></div>';
   }).join("");
   observeCovers(grid);
 }
